@@ -8,7 +8,6 @@ if ($id <= 0) {
     exit;
 }
 
-// Video verisini çek
 $stmt = $conn->prepare("
     SELECT v.*, c.CategoryName, u.Username AS UploaderName
     FROM Videos v
@@ -25,7 +24,9 @@ if (!$video) {
     exit;
 }
 
-// Watch_History kaydı ekle + ViewCount artır
+$isOwner = isset($_SESSION['user_id']) && (int)$_SESSION['user_id'] === (int)$video['UploaderID'];
+$isAdmin = isset($_SESSION['user_role']) && $_SESSION['user_role'] === 'admin';
+
 $userId = $_SESSION['user_id'] ?? null;
 if ($userId !== null) {
     $wh = $conn->prepare("INSERT INTO Watch_History (VideoID, UserID) VALUES (?, ?)");
@@ -38,7 +39,6 @@ $wh->execute();
 $conn->query("UPDATE Videos SET ViewCount = ViewCount + 1 WHERE VideoID = $id");
 $video['ViewCount']++;
 
-// Yorum formu POST işleme
 $commentError = '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
     $postAction = $_POST['action'];
@@ -58,6 +58,35 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
             header("Location: video_detail.php?id=$id#comments");
             exit;
         }
+
+    } elseif ($postAction === 'edit_comment') {
+        if (!isset($_SESSION['user_id'])) {
+            header('Location: login.php');
+            exit;
+        }
+        $commentId = (int)($_POST['comment_id'] ?? 0);
+        $content = trim($_POST['content'] ?? '');
+        if ($commentId > 0 && $content !== '') {
+            $upd = $conn->prepare("UPDATE Comments SET Content = ? WHERE CommentID = ? AND UserID = ? AND VideoID = ?");
+            $upd->bind_param('siii', $content, $commentId, $_SESSION['user_id'], $id);
+            $upd->execute();
+        }
+        header("Location: video_detail.php?id=$id#comments");
+        exit;
+
+    } elseif ($postAction === 'delete_comment') {
+        if (!isset($_SESSION['user_id'])) {
+            header('Location: login.php');
+            exit;
+        }
+        $commentId = (int)($_POST['comment_id'] ?? 0);
+        if ($commentId > 0) {
+            $del = $conn->prepare("DELETE FROM Comments WHERE CommentID = ? AND UserID = ? AND VideoID = ?");
+            $del->bind_param('iii', $commentId, $_SESSION['user_id'], $id);
+            $del->execute();
+        }
+        header("Location: video_detail.php?id=$id#comments");
+        exit;
 
     } elseif ($postAction === 'favorite') {
         if (!isset($_SESSION['user_id'])) {
@@ -83,7 +112,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
     }
 }
 
-// Yorumları çek
 $cs2 = $conn->prepare("
     SELECT c.*, u.Username
     FROM Comments c
@@ -95,10 +123,8 @@ $cs2->bind_param('i', $id);
 $cs2->execute();
 $comments = $cs2->get_result()->fetch_all(MYSQLI_ASSOC);
 
-// Like sayısı
 $likeCount = (int)$conn->query("SELECT COUNT(*) FROM Likes WHERE VideoID = $id")->fetch_row()[0];
 
-// Kullanıcı favorilere eklemiş mi?
 $isFavorite = false;
 if (isset($_SESSION['user_id'])) {
     $fc = $conn->prepare("SELECT 1 FROM Playlists WHERE UserID = ? AND VideoID = ?");
@@ -123,12 +149,15 @@ include_once __DIR__ . '/header.php';
         </div>
     <?php endif; ?>
 
+    <?php if (isset($_GET['updated'])): ?>
+        <div class="alert alert-success alert-dismissible fade show">
+            <i class="bi bi-check-circle-fill"></i> Video başarıyla güncellendi.
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    <?php endif; ?>
+
     <div class="row g-4">
-
-        <!-- Sol: Video + İçerik -->
         <div class="col-lg-8">
-
-            <!-- Video Oynatıcı -->
             <div class="video-player-wrapper mb-4">
                 <?php
                     $videoSrc = trim($video['VideoURL'] ?? '');
@@ -154,28 +183,35 @@ include_once __DIR__ . '/header.php';
                 <?php endif; ?>
             </div>
 
-            <!-- Başlık -->
-            <h2 class="fw-bold mb-2">
-                <?= htmlspecialchars($video['Title'], ENT_QUOTES, 'UTF-8') ?>
-            </h2>
+            <div class="d-flex justify-content-between align-items-start gap-3 flex-wrap mb-2">
+                <h2 class="fw-bold mb-0"><?= htmlspecialchars($video['Title'], ENT_QUOTES, 'UTF-8') ?></h2>
+                <?php if ($isOwner || $isAdmin): ?>
+                    <div class="owner-video-actions">
+                        <a href="user_video_edit.php?id=<?= $video['VideoID'] ?>" class="btn btn-sm btn-outline-warning">
+                            <i class="bi bi-pencil-square"></i> Videoyu Düzenle
+                        </a>
+                        <form method="POST" action="user_video_delete.php" class="d-inline">
+                            <input type="hidden" name="video_id" value="<?= $video['VideoID'] ?>">
+                            <button type="submit" class="btn btn-sm btn-outline-danger"
+                                    onclick="return confirm('Bu videoyu silmek istediğinize emin misiniz?')">
+                                <i class="bi bi-trash"></i> Videoyu Sil
+                            </button>
+                        </form>
+                    </div>
+                <?php endif; ?>
+            </div>
 
-            <!-- Meta bilgiler -->
             <div class="d-flex flex-wrap gap-3 mb-3 text-muted small align-items-center">
                 <span><i class="bi bi-eye"></i> <?= number_format($video['ViewCount']) ?> izlenme</span>
                 <span><i class="bi bi-person-circle"></i> <?= htmlspecialchars($video['UploaderName'], ENT_QUOTES, 'UTF-8') ?></span>
                 <?php if (!empty($video['CategoryName'])): ?>
-                    <span class="badge bg-secondary">
-                        <?= htmlspecialchars($video['CategoryName'], ENT_QUOTES, 'UTF-8') ?>
-                    </span>
+                    <span class="badge bg-secondary"><?= htmlspecialchars($video['CategoryName'], ENT_QUOTES, 'UTF-8') ?></span>
                 <?php endif; ?>
                 <span><i class="bi bi-calendar3"></i> <?= date('d.m.Y', strtotime($video['CreatedAt'])) ?></span>
             </div>
 
-            <!-- Like + Favori Butonları -->
             <div class="d-flex gap-2 mb-4 flex-wrap align-items-center">
-                <button id="like-btn"
-                        class="btn btn-outline-danger"
-                        data-video-id="<?= $video['VideoID'] ?>">
+                <button id="like-btn" class="btn btn-outline-danger" data-video-id="<?= $video['VideoID'] ?>">
                     <i class="bi bi-heart-fill"></i>
                     <span id="like-count"><?= $likeCount ?></span> Beğeni
                 </button>
@@ -191,7 +227,6 @@ include_once __DIR__ . '/header.php';
                 <?php endif; ?>
             </div>
 
-            <!-- Açıklama -->
             <?php if (!empty($video['Description'])): ?>
                 <div class="card mb-4 border-0 bg-white shadow-sm">
                     <div class="card-body">
@@ -201,16 +236,14 @@ include_once __DIR__ . '/header.php';
                 </div>
             <?php endif; ?>
 
-            <!-- Yorumlar Bölümü -->
             <div id="comments">
                 <h5 class="fw-bold mb-3">
                     <i class="bi bi-chat-dots"></i> Yorumlar
                     <span class="text-muted fw-normal fs-6">(<?= count($comments) ?>)</span>
                 </h5>
 
-                <!-- Yorum Formu -->
                 <?php if (isset($_SESSION['user_id'])): ?>
-                    <form method="POST" class="mb-4">
+                    <form method="POST" class="mb-4 comment-compose-card">
                         <input type="hidden" name="action" value="comment">
                         <?php if ($commentError): ?>
                             <div class="alert alert-danger py-2 small"><?= htmlspecialchars($commentError, ENT_QUOTES, 'UTF-8') ?></div>
@@ -218,8 +251,7 @@ include_once __DIR__ . '/header.php';
                         <div class="d-flex gap-2">
                             <i class="bi bi-person-circle fs-4 text-muted mt-1"></i>
                             <div class="flex-grow-1">
-                                <textarea name="content" class="form-control mb-2" rows="2"
-                                          placeholder="Yorumunuzu yazın..." required></textarea>
+                                <textarea name="content" class="form-control mb-2" rows="2" placeholder="Yorumunuzu yazın..." required></textarea>
                                 <button type="submit" class="btn btn-primary btn-sm">
                                     <i class="bi bi-send"></i> Gönder
                                 </button>
@@ -229,14 +261,10 @@ include_once __DIR__ . '/header.php';
                 <?php else: ?>
                     <div class="alert alert-light border mb-4">
                         <i class="bi bi-info-circle text-primary"></i>
-                        Yorum yazmak için
-                        <a href="login.php" class="fw-semibold">giriş yapın</a>
-                        veya
-                        <a href="register.php" class="fw-semibold">kayıt olun</a>.
+                        Yorum yazmak için <a href="login.php" class="fw-semibold">giriş yapın</a> veya <a href="register.php" class="fw-semibold">kayıt olun</a>.
                     </div>
                 <?php endif; ?>
 
-                <!-- Yorum Listesi -->
                 <?php if (empty($comments)): ?>
                     <p class="text-muted text-center py-4">
                         <i class="bi bi-chat-square-dots" style="font-size:2rem; opacity:.3;"></i><br>
@@ -245,19 +273,40 @@ include_once __DIR__ . '/header.php';
                 <?php else: ?>
                     <div class="comments-list">
                         <?php foreach ($comments as $c): ?>
-                            <div class="comment-item">
-                                <div>
-                                    <span class="comment-author">
-                                        <i class="bi bi-person-circle"></i>
-                                        <?= htmlspecialchars($c['Username'], ENT_QUOTES, 'UTF-8') ?>
-                                    </span>
-                                    <span class="comment-date">
-                                        <?= date('d.m.Y H:i', strtotime($c['CreatedAt'])) ?>
-                                    </span>
+                            <?php $canManageComment = isset($_SESSION['user_id']) && (int)$_SESSION['user_id'] === (int)$c['UserID']; ?>
+                            <div class="comment-item" id="comment-<?= $c['CommentID'] ?>">
+                                <div class="d-flex justify-content-between gap-2 align-items-start">
+                                    <div>
+                                        <span class="comment-author"><i class="bi bi-person-circle"></i> <?= htmlspecialchars($c['Username'], ENT_QUOTES, 'UTF-8') ?></span>
+                                        <span class="comment-date"><?= date('d.m.Y H:i', strtotime($c['CreatedAt'])) ?></span>
+                                    </div>
+                                    <?php if ($canManageComment): ?>
+                                        <div class="comment-actions">
+                                            <button type="button" class="btn btn-sm btn-outline-warning edit-comment-btn" data-comment-id="<?= $c['CommentID'] ?>">
+                                                <i class="bi bi-pencil"></i> Düzenle
+                                            </button>
+                                            <form method="POST" class="d-inline">
+                                                <input type="hidden" name="action" value="delete_comment">
+                                                <input type="hidden" name="comment_id" value="<?= $c['CommentID'] ?>">
+                                                <button type="submit" class="btn btn-sm btn-outline-danger" onclick="return confirm('Yorumu silmek istediğinize emin misiniz?')">
+                                                    <i class="bi bi-trash"></i> Sil
+                                                </button>
+                                            </form>
+                                        </div>
+                                    <?php endif; ?>
                                 </div>
-                                <div class="comment-content">
+                                <div class="comment-content" id="comment-content-<?= $c['CommentID'] ?>">
                                     <?= nl2br(htmlspecialchars($c['Content'], ENT_QUOTES, 'UTF-8')) ?>
                                 </div>
+                                <?php if ($canManageComment): ?>
+                                    <form method="POST" class="comment-edit-form d-none" id="comment-edit-form-<?= $c['CommentID'] ?>">
+                                        <input type="hidden" name="action" value="edit_comment">
+                                        <input type="hidden" name="comment_id" value="<?= $c['CommentID'] ?>">
+                                        <textarea name="content" class="form-control mb-2" rows="3" required><?= htmlspecialchars($c['Content'], ENT_QUOTES, 'UTF-8') ?></textarea>
+                                        <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-save"></i> Kaydet</button>
+                                        <button type="button" class="btn btn-secondary btn-sm cancel-edit-comment" data-comment-id="<?= $c['CommentID'] ?>">İptal</button>
+                                    </form>
+                                <?php endif; ?>
                             </div>
                         <?php endforeach; ?>
                     </div>
@@ -265,44 +314,51 @@ include_once __DIR__ . '/header.php';
             </div>
         </div>
 
-        <!-- Sağ: Bilgi Kartı -->
         <div class="col-lg-4">
             <div class="card border-0 shadow-sm sticky-top" style="top:20px;">
-                <div class="card-header bg-dark text-white">
-                    <i class="bi bi-info-circle"></i> Video Bilgisi
-                </div>
+                <div class="card-header bg-dark text-white"><i class="bi bi-info-circle"></i> Video Bilgisi</div>
                 <div class="card-body">
                     <dl class="row mb-0 small">
                         <dt class="col-5 text-muted">Yükleyen</dt>
                         <dd class="col-7"><?= htmlspecialchars($video['UploaderName'], ENT_QUOTES, 'UTF-8') ?></dd>
-
                         <?php if (!empty($video['CategoryName'])): ?>
                             <dt class="col-5 text-muted">Kategori</dt>
                             <dd class="col-7"><?= htmlspecialchars($video['CategoryName'], ENT_QUOTES, 'UTF-8') ?></dd>
                         <?php endif; ?>
-
                         <dt class="col-5 text-muted">İzlenme</dt>
                         <dd class="col-7"><?= number_format($video['ViewCount']) ?></dd>
-
                         <dt class="col-5 text-muted">Beğeni</dt>
                         <dd class="col-7"><?= $likeCount ?></dd>
-
                         <dt class="col-5 text-muted">Tarih</dt>
                         <dd class="col-7 mb-0"><?= date('d.m.Y', strtotime($video['CreatedAt'])) ?></dd>
                     </dl>
                 </div>
                 <?php if (!isset($_SESSION['user_id'])): ?>
                     <div class="card-footer bg-transparent">
-                        <a href="login.php" class="btn btn-danger btn-sm w-100">
-                            <i class="bi bi-box-arrow-in-right"></i> Giriş Yap
-                        </a>
+                        <a href="login.php" class="btn btn-danger btn-sm w-100"><i class="bi bi-box-arrow-in-right"></i> Giriş Yap</a>
                     </div>
                 <?php endif; ?>
             </div>
         </div>
-
     </div>
 </div>
 
 <script src="app.js"></script>
+<script>
+document.addEventListener('click', function (e) {
+    const editBtn = e.target.closest('.edit-comment-btn');
+    if (editBtn) {
+        const id = editBtn.dataset.commentId;
+        document.getElementById('comment-content-' + id)?.classList.add('d-none');
+        document.getElementById('comment-edit-form-' + id)?.classList.remove('d-none');
+        return;
+    }
+    const cancelBtn = e.target.closest('.cancel-edit-comment');
+    if (cancelBtn) {
+        const id = cancelBtn.dataset.commentId;
+        document.getElementById('comment-content-' + id)?.classList.remove('d-none');
+        document.getElementById('comment-edit-form-' + id)?.classList.add('d-none');
+    }
+});
+</script>
 <?php include_once __DIR__ . '/footer.php'; ?>

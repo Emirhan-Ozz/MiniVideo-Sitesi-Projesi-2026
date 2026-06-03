@@ -46,7 +46,6 @@ function save_thumbnail_upload_or_generated(?array $thumbFile, string $generated
         mkdir($thumbDir, 0777, true);
     }
 
-    // Kullanıcı elle thumbnail seçtiyse önce onu kullan
     if ($thumbFile && isset($thumbFile['error']) && $thumbFile['error'] === UPLOAD_ERR_OK) {
         $allowed = ['jpg', 'jpeg', 'png', 'webp'];
         $ext = strtolower(pathinfo($thumbFile['name'], PATHINFO_EXTENSION));
@@ -58,7 +57,6 @@ function save_thumbnail_upload_or_generated(?array $thumbFile, string $generated
         }
     }
 
-    // Thumbnail seçilmediyse tarayıcıda üretilen ilk kareyi kaydet
     if ($generatedData !== '' && preg_match('/^data:image\/(jpeg|jpg|png|webp);base64,/', $generatedData)) {
         $data = preg_replace('/^data:image\/(jpeg|jpg|png|webp);base64,/', '', $generatedData);
         $binary = base64_decode($data, true);

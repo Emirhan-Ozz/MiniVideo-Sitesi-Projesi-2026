@@ -1,10 +1,3 @@
-/* =====================================================================
-   Mini Video — NEON DARK TEMA
-   Mevcut style.css'in yerine koy (aynı klasöre at, üzerine yaz).
-   Bootstrap 5 üstüne biner; ekstra HTML/PHP değişikliği gerekmez.
-   Renk değişkenlerini :root içinden tek yerden ayarlayabilirsin.
-   ===================================================================== */
-
 :root {
     --bg:          #0a0a12;   /* sayfa zemini   */
     --surface:     #12121f;   /* kart zemini    */
@@ -431,6 +424,83 @@ footer {
 @media (max-width: 768px) {
     .admin-hero {
         align-items: flex-start;
+        flex-direction: column;
+    }
+}
+
+/* ── Kullanıcı video/yorum yönetimi ── */
+.owner-video-actions,
+.comment-actions,
+.user-video-actions {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.comment-compose-card {
+    padding: 14px;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    background: rgba(255,255,255,0.025);
+}
+
+.comment-edit-form {
+    margin-top: 10px;
+    padding: 12px;
+    border: 1px solid rgba(0,240,255,0.18);
+    border-radius: 14px;
+    background: rgba(0,240,255,0.035);
+}
+
+.user-video-manage-card .card-footer,
+.user-edit-card .card-body {
+    background: rgba(255,255,255,0.018);
+    border-top: 1px solid var(--border);
+}
+
+/* ── Admin aktivite rozetleri ── */
+.activity-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    border: 1px solid var(--border);
+    background: rgba(255,255,255,0.03);
+}
+.activity-view { color: var(--neon-cyan); border-color: rgba(0,240,255,0.35); }
+.activity-like { color: var(--neon-pink); border-color: rgba(255,45,149,0.35); }
+.activity-comment { color: var(--neon-yellow); border-color: rgba(255,210,63,0.35); }
+.activity-upload { color: var(--neon-green); border-color: rgba(57,255,136,0.35); }
+.activity-favorite { color: var(--neon-purple); border-color: rgba(177,77,255,0.35); }
+
+/* ── Admin popover daha fazla butonu tıklanabilir kalsın ── */
+.action-stat {
+    cursor: pointer;
+}
+.action-stat.is-open .action-popover {
+    display: block;
+}
+.action-popover {
+    pointer-events: auto;
+}
+.action-users-mini {
+    max-height: 260px;
+    overflow-y: auto;
+    padding-right: 4px;
+}
+.show-more-users {
+    cursor: pointer;
+    position: relative;
+    z-index: 5;
+}
+
+@media (max-width: 576px) {
+    .owner-video-actions,
+    .comment-actions,
+    .user-video-actions {
+        width: 100%;
         flex-direction: column;
     }
 }

@@ -29,6 +29,9 @@
                     <a class="nav-link" href="upload.php">
                         <i class="bi bi-cloud-upload"></i> Video Yükle
                     </a>
+                    <a class="nav-link" href="my_videos.php">
+                        <i class="bi bi-person-video3"></i> Videolarım
+                    </a>
                     <a class="nav-link" href="playlist.php">
                         <i class="bi bi-bookmark-heart"></i> Favoriler
                     </a>
