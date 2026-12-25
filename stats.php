@@ -78,7 +78,7 @@ $totals = $conn->query("
 include_once __DIR__ . '/admin_header.php';
 ?>
 
-<!-- Özet Kartlar -->
+
 <div class="row g-3 mb-4">
     <div class="col-6 col-md-4 col-lg-2">
         <div class="card text-center border-0 shadow-sm">
@@ -124,7 +124,6 @@ include_once __DIR__ . '/admin_header.php';
 
 <div class="row g-4">
 
-    <!-- Video Başına İzlenme -->
     <div class="col-lg-6">
         <div class="card shadow-sm border-0">
             <div class="card-header bg-dark text-white">
