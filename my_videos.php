@@ -61,6 +61,7 @@ include_once __DIR__ . '/header.php';
                                 <i class="bi bi-pencil-square"></i> Düzenle
                             </a>
                             <form method="POST" action="user_video_delete.php">
+                                <?= csrf_field() ?>
                                 <input type="hidden" name="video_id" value="<?= $video['VideoID'] ?>">
                                 <button type="submit" class="btn btn-outline-danger btn-sm w-100" onclick="return confirm('Bu videoyu silmek istediğinize emin misiniz?')">
                                     <i class="bi bi-trash"></i> Sil

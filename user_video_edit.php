@@ -96,8 +96,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             } else {
                 $videoURL = $editVideo['VideoURL'];
             }
-        } elseif ($videoURL === '') {
-            $message = '<div class="alert alert-danger">YouTube için video URL zorunludur.</div>';
+        } elseif (!preg_match('#^https?://#i', $videoURL)) {
+            $message = '<div class="alert alert-danger">http:// ya da https:// ile başlayan bir video URL girin.</div>';
         }
 
         if ($message === '') {
@@ -138,6 +138,7 @@ include_once __DIR__ . '/header.php';
                 <div class="card-body">
                     <?= $message ?>
                     <form method="POST" enctype="multipart/form-data">
+                        <?= csrf_field() ?>
                         <input type="hidden" name="video_id" value="<?= $editVideo['VideoID'] ?>">
                         <?php include __DIR__ . '/video_form_fields.php'; ?>
                         <div class="mt-3 d-flex gap-2 flex-wrap">

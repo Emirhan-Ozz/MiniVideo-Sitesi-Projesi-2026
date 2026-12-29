@@ -20,39 +20,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $stmt->execute();
         $user = $stmt->get_result()->fetch_assoc();
 
-        $loginOk = false;
-
         if ($user) {
             $dbPassword = $user['Password'];
-
-            if (password_verify($password, $dbPassword)) {
-                $loginOk = true;
-            }
-
-            if (!$loginOk && hash_equals($dbPassword, $password)) {
-                $loginOk = true;
-            }
-
-            $defaultPasswords = [
-                'admin@mini.com'  => 'admin123',
-                'ahmet@mini.com'  => 'ahmet123',
-                'zeynep@mini.com' => 'zeynep123',
-                'mehmet@mini.com' => 'mehmet123'
-            ];
-
-            $mailKey = strtolower($user['Email']);
-            if (!$loginOk && isset($defaultPasswords[$mailKey]) && $password === $defaultPasswords[$mailKey]) {
-                $loginOk = true;
-            }
+            $loginOk = password_verify($password, $dbPassword);
 
             if ($loginOk) {
-                if (!password_get_info($dbPassword)['algo']) {
+                if (password_needs_rehash($dbPassword, PASSWORD_DEFAULT)) {
                     $newHash = password_hash($password, PASSWORD_DEFAULT);
                     $upd = $conn->prepare("UPDATE Users SET Password = ? WHERE UserID = ?");
                     $upd->bind_param('si', $newHash, $user['UserID']);
                     $upd->execute();
                 }
 
+                session_regenerate_id(true);
                 $_SESSION['user_id']   = $user['UserID'];
                 $_SESSION['username']  = $user['Username'];
                 $_SESSION['user_role'] = $user['Role'];
@@ -97,6 +77,7 @@ include_once __DIR__ . '/header.php';
                         </div>
                     <?php endif; ?>
                     <form method="POST" novalidate>
+                        <?= csrf_field() ?>
                         <div class="mb-3">
                             <label class="form-label fw-semibold">E-posta</label>
                             <input type="email" name="email" class="form-control"

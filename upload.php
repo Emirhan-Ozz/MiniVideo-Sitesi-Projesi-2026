@@ -116,6 +116,7 @@ include_once __DIR__ . '/header.php';
                 <div class="card-body">
                     <?= $message ?>
                     <form method="POST" enctype="multipart/form-data" id="user-upload-form">
+                        <?= csrf_field() ?>
                         <input type="hidden" name="generated_thumbnail" id="generated_thumbnail">
 
                         <div class="mb-3">

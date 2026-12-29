@@ -27,17 +27,20 @@ if (!$video) {
 $isOwner = isset($_SESSION['user_id']) && (int)$_SESSION['user_id'] === (int)$video['UploaderID'];
 $isAdmin = isset($_SESSION['user_role']) && $_SESSION['user_role'] === 'admin';
 
-$userId = $_SESSION['user_id'] ?? null;
-if ($userId !== null) {
-    $wh = $conn->prepare("INSERT INTO Watch_History (VideoID, UserID) VALUES (?, ?)");
-    $wh->bind_param('ii', $id, $userId);
-} else {
-    $wh = $conn->prepare("INSERT INTO Watch_History (VideoID, UserID) VALUES (?, NULL)");
-    $wh->bind_param('i', $id);
+// Yorum ve favori gönderimleri (POST) izlenme sayılmaz.
+if ($_SERVER['REQUEST_METHOD'] === 'GET') {
+    $userId = $_SESSION['user_id'] ?? null;
+    if ($userId !== null) {
+        $wh = $conn->prepare("INSERT INTO Watch_History (VideoID, UserID) VALUES (?, ?)");
+        $wh->bind_param('ii', $id, $userId);
+    } else {
+        $wh = $conn->prepare("INSERT INTO Watch_History (VideoID, UserID) VALUES (?, NULL)");
+        $wh->bind_param('i', $id);
+    }
+    $wh->execute();
+    $conn->query("UPDATE Videos SET ViewCount = ViewCount + 1 WHERE VideoID = $id");
+    $video['ViewCount']++;
 }
-$wh->execute();
-$conn->query("UPDATE Videos SET ViewCount = ViewCount + 1 WHERE VideoID = $id");
-$video['ViewCount']++;
 
 $commentError = '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
@@ -191,6 +194,7 @@ include_once __DIR__ . '/header.php';
                             <i class="bi bi-pencil-square"></i> Videoyu Düzenle
                         </a>
                         <form method="POST" action="user_video_delete.php" class="d-inline">
+                            <?= csrf_field() ?>
                             <input type="hidden" name="video_id" value="<?= $video['VideoID'] ?>">
                             <button type="submit" class="btn btn-sm btn-outline-danger"
                                     onclick="return confirm('Bu videoyu silmek istediğinize emin misiniz?')">
@@ -218,6 +222,7 @@ include_once __DIR__ . '/header.php';
 
                 <?php if (isset($_SESSION['user_id'])): ?>
                     <form method="POST" class="d-inline">
+                        <?= csrf_field() ?>
                         <input type="hidden" name="action" value="<?= $isFavorite ? 'unfavorite' : 'favorite' ?>">
                         <button type="submit" class="btn <?= $isFavorite ? 'btn-warning' : 'btn-outline-warning' ?>">
                             <i class="bi bi-<?= $isFavorite ? 'bookmark-fill' : 'bookmark-plus' ?>"></i>
@@ -244,6 +249,7 @@ include_once __DIR__ . '/header.php';
 
                 <?php if (isset($_SESSION['user_id'])): ?>
                     <form method="POST" class="mb-4 comment-compose-card">
+                        <?= csrf_field() ?>
                         <input type="hidden" name="action" value="comment">
                         <?php if ($commentError): ?>
                             <div class="alert alert-danger py-2 small"><?= htmlspecialchars($commentError, ENT_QUOTES, 'UTF-8') ?></div>
@@ -286,6 +292,7 @@ include_once __DIR__ . '/header.php';
                                                 <i class="bi bi-pencil"></i> Düzenle
                                             </button>
                                             <form method="POST" class="d-inline">
+                                                <?= csrf_field() ?>
                                                 <input type="hidden" name="action" value="delete_comment">
                                                 <input type="hidden" name="comment_id" value="<?= $c['CommentID'] ?>">
                                                 <button type="submit" class="btn btn-sm btn-outline-danger" onclick="return confirm('Yorumu silmek istediğinize emin misiniz?')">
@@ -300,6 +307,7 @@ include_once __DIR__ . '/header.php';
                                 </div>
                                 <?php if ($canManageComment): ?>
                                     <form method="POST" class="comment-edit-form d-none" id="comment-edit-form-<?= $c['CommentID'] ?>">
+                                        <?= csrf_field() ?>
                                         <input type="hidden" name="action" value="edit_comment">
                                         <input type="hidden" name="comment_id" value="<?= $c['CommentID'] ?>">
                                         <textarea name="content" class="form-control mb-2" rows="3" required><?= htmlspecialchars($c['Content'], ENT_QUOTES, 'UTF-8') ?></textarea>

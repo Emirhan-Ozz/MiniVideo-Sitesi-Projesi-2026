@@ -124,7 +124,8 @@ function render_people_popover(array $people, string $emptyText): string {
     return $html;
 }
 
-if ($action === 'delete' && $editId > 0) {
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['post_action'] ?? '') === 'delete') {
+    $editId = (int)($_POST['video_id'] ?? 0);
     $del = $conn->prepare("DELETE FROM Videos WHERE VideoID = ?");
     $del->bind_param('i', $editId);
     $del->execute();
@@ -172,8 +173,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
 
         if ($message === '') {
-            if ($videoSource === 'youtube' && empty($videoURL)) {
-                $message = '<div class="alert alert-danger"><i class="bi bi-exclamation-triangle"></i> YouTube için Video URL zorunludur.</div>';
+            if ($videoSource === 'youtube' && !preg_match('#^https?://#i', $videoURL)) {
+                $message = '<div class="alert alert-danger"><i class="bi bi-exclamation-triangle"></i> http:// ya da https:// ile başlayan bir video URL girin.</div>';
             } else {
                 $newThumb = admin_save_thumbnail($_FILES['thumbnail_file'] ?? null, $generatedThumbData, (int)$_SESSION['user_id']);
                 if ($newThumb !== '') {
@@ -268,6 +269,7 @@ include_once __DIR__ . '/admin_header.php';
         </div>
         <div class="card-body">
             <form method="POST" enctype="multipart/form-data">
+                <?= csrf_field() ?>
                 <input type="hidden" name="post_action" value="edit">
                 <input type="hidden" name="video_id" value="<?= $editVideo['VideoID'] ?>">
                 <?php include __DIR__ . '/video_form_fields.php'; ?>
@@ -285,6 +287,7 @@ include_once __DIR__ . '/admin_header.php';
         </div>
         <div class="card-body">
             <form method="POST" enctype="multipart/form-data">
+                <?= csrf_field() ?>
                 <input type="hidden" name="post_action" value="add">
                 <?php $editVideo = null; include __DIR__ . '/video_form_fields.php'; ?>
                 <div class="mt-3">
@@ -384,12 +387,15 @@ include_once __DIR__ . '/admin_header.php';
                                        class="btn btn-sm btn-outline-warning me-1" title="Düzenle">
                                         <i class="bi bi-pencil"></i>
                                     </a>
-                                    <a href="admin.php?action=delete&id=<?= $v['VideoID'] ?>"
-                                       class="btn btn-sm btn-outline-danger"
-                                       title="Sil"
-                                       onclick="return confirm('Bu videoyu silmek istediğinize emin misiniz?\nBu işlem geri alınamaz.')">
-                                        <i class="bi bi-trash"></i>
-                                    </a>
+                                    <form method="POST" action="admin.php" class="d-inline">
+                                        <?= csrf_field() ?>
+                                        <input type="hidden" name="post_action" value="delete">
+                                        <input type="hidden" name="video_id" value="<?= $v['VideoID'] ?>">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger" title="Sil"
+                                                onclick="return confirm('Bu videoyu silmek istediğinize emin misiniz?\nBu işlem geri alınamaz.')">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </form>
                                 </td>
                             </tr>
                         <?php endforeach; ?>

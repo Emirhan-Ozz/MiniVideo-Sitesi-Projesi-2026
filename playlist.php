@@ -97,6 +97,7 @@ include_once __DIR__ . '/header.php';
                                 </small>
                             </div>
                             <form method="POST">
+                                <?= csrf_field() ?>
                                 <input type="hidden" name="remove_video" value="<?= $video['VideoID'] ?>">
                                 <button type="submit" class="btn btn-outline-danger btn-sm w-100"
                                         onclick="return confirm('Bu videoyu favorilerden çıkarmak istiyor musunuz?')">

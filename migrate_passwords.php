@@ -1,5 +1,10 @@
 <?php
 
+if (PHP_SAPI !== 'cli') {
+    http_response_code(404);
+    exit;
+}
+
 require_once __DIR__ . '/db.php';
 
 $users = [
@@ -9,7 +14,6 @@ $users = [
     ['email' => 'mehmet@mini.com', 'password' => 'mehmet123'],
 ];
 
-echo "<pre>\n";
 $allOk = true;
 
 foreach ($users as $u) {
@@ -32,4 +36,3 @@ if ($allOk) {
     echo "\nBazı işlemler başarısız oldu. schema.sql ve seed.sql doğru içe aktarıldı mı?\n";
 }
 
-echo "</pre>";

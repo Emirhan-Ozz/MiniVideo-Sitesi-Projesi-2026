@@ -8,7 +8,10 @@ document.addEventListener('DOMContentLoaded', function () {
         fetch('like.php', {
             method: 'POST',
             headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-            body: 'video_id=' + encodeURIComponent(videoId)
+            body: new URLSearchParams({
+                video_id: videoId,
+                csrf_token: document.querySelector('meta[name="csrf-token"]').content
+            })
         })
         .then(function (response) { return response.json(); })
         .then(function (data) {

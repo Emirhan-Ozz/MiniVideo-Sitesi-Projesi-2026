@@ -16,4 +16,4 @@ PHP ve MySQL ile hazırlanmış küçük video paylaşım sitesi.
 3. Bağlantı ayarları `config.php` içinde.
 4. `http://localhost/MiniVideo-Sitesi-Projesi-2026/` adresini aç.
 
-`migrate_passwords.php` yalnızca yerel deneme içindir: örnek hesapların parolalarını açık yazar. Siteyi yayına alacaksan bu dosyayı sil.
+`migrate_passwords.php` örnek hesapların parolalarını `seed.sql` içindeki deneme parolalarına döndürür. Tarayıcıdan açılmaz, komut satırından çalışır: `php migrate_passwords.php`. Siteyi yayına alacaksan bu dosyayı sil ve örnek hesapların parolalarını değiştir.
